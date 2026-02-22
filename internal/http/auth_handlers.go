@@ -12,6 +12,7 @@ import (
 type AuthService interface {
 	Signup(ctx context.Context, email, password string) error
 	Login(ctx context.Context, email, password string) (string, error)
+	GetMe(ctx context.Context, userID string) (email string, createdAt time.Time, err error)
 }
 
 type AuthHandlers struct {
@@ -85,4 +86,24 @@ func (h *AuthHandlers) Login(w http.ResponseWriter, r *http.Request) {
 	}
 
 	WriteJSON(w, 200, map[string]string{"token": token})
+}
+
+func (h *AuthHandlers) Me(w http.ResponseWriter, r *http.Request) {
+	userID, ok := UserIDFromContext(r.Context())
+	if !ok {
+		WriteJSON(w, http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
+		return
+	}
+
+	email, createdAt, err := h.auth.GetMe(r.Context(), userID)
+	if err != nil {
+		WriteJSON(w, http.StatusNotFound, map[string]string{"error": "user not found"})
+		return
+	}
+
+	WriteJSON(w, http.StatusOK, map[string]any{
+		"id":        userID,
+		"email":     email,
+		"createdAt": createdAt.UTC().Format(time.RFC3339),
+	})
 }

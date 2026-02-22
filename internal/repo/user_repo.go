@@ -2,6 +2,7 @@ package repo
 
 import (
 	"context"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -26,4 +27,16 @@ func (r *UserRepo) FindByEmail(ctx context.Context, email string) (id string, pa
 		email,
 	).Scan(&id, &passwordHash)
 	return
+}
+
+func (r *UserRepo) GetByID(ctx context.Context, id string) (string, time.Time, error) {
+	var email string
+	var createdAt time.Time
+
+	err := r.db.QueryRow(ctx,
+		`select email, created_at from users where id = $1`,
+		id,
+	).Scan(&email, &createdAt)
+
+	return email, createdAt, err
 }

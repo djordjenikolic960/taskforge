@@ -20,6 +20,7 @@ func main() {
 	userRepo := repo.NewUserRepo(db)
 	authService := service.NewAuthService(userRepo, cfg.JWTSecret)
 	authHandlers := httpx.NewAuthHandlers(authService)
+	authMiddleware := httpx.AuthMiddleware(cfg.JWTSecret)
 
 	mux := http.NewServeMux()
 
@@ -32,6 +33,7 @@ func main() {
 	// auth
 	mux.HandleFunc("/signup", authHandlers.Signup)
 	mux.HandleFunc("/login", authHandlers.Login)
+	mux.Handle("/me", authMiddleware(http.HandlerFunc(authHandlers.Me)))
 
 	log.Printf("listening on :%s\n", cfg.Port)
 	config.Must(http.ListenAndServe(":"+cfg.Port, mux))
