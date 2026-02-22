@@ -2,17 +2,20 @@ package service
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/djordjenikolic960/taskforge/internal/repo"
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"golang.org/x/crypto/bcrypt"
 )
 
 type UserRepo interface {
 	Create(ctx context.Context, id, email, passwordHash string) error
 	FindByEmail(ctx context.Context, email string) (id string, passwordHash string, err error)
+	GetByID(ctx context.Context, id string) (string, time.Time, error)
 }
 
 type AuthService struct {
@@ -63,4 +66,16 @@ func (s *AuthService) Login(ctx context.Context, email, password string) (string
 		return "", err
 	}
 	return signed, nil
+}
+
+func (s *AuthService) GetMe(ctx context.Context, userID string) (string, time.Time, error) {
+	email, createdAt, err := s.users.GetByID(ctx, userID)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return "", time.Time{}, ErrNotFound
+		}
+		// some other DB error
+		return "", time.Time{}, err
+	}
+	return email, createdAt, nil
 }
