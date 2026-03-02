@@ -22,6 +22,10 @@ func main() {
 	authHandlers := httpx.NewAuthHandlers(authService)
 	authMiddleware := httpx.AuthMiddleware(cfg.JWTSecret)
 
+	taskRepo := repo.NewTaskRepo(db)
+	taskService := service.NewTaskService(taskRepo)
+	taskHandlers := httpx.NewTaskHandlers(taskService)
+
 	mux := http.NewServeMux()
 
 	// health
@@ -33,7 +37,13 @@ func main() {
 	// auth
 	mux.HandleFunc("/signup", authHandlers.Signup)
 	mux.HandleFunc("/login", authHandlers.Login)
+
+	// me
 	mux.Handle("/me", authMiddleware(http.HandlerFunc(authHandlers.Me)))
+
+	// tasks
+	mux.Handle("GET /tasks", authMiddleware(http.HandlerFunc(taskHandlers.List)))
+	mux.Handle("POST /tasks", authMiddleware(http.HandlerFunc(taskHandlers.Create)))
 
 	log.Printf("listening on :%s\n", cfg.Port)
 	config.Must(http.ListenAndServe(":"+cfg.Port, mux))
